@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bark AI</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background: #030712;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ✅ Aurora canvas nằm dưới cùng */
+        #aurora-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .mega-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1280px;
+            background: rgba(15, 22, 39, 0.6);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            padding: 40px;
+            overflow: hidden;
+        }
+
+        .header-section {
+            margin-bottom: 35px;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            padding: 6px 12px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #f1f5f9;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h1 span {
+            background: linear-gradient(135deg, #7dd3fc, #a78bfa, #34d399);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 15px;
+            margin-top: 6px;
+        }
+
+        .playground-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .playground-grid { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .textarea-wrapper {
+            position: relative;
+            flex-grow: 1;
+        }
+
+        textarea {
+            width: 100%;
+            height: 380px;
+            resize: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #e2e8f0;
+            outline: none;
+            background: rgba(15, 23, 42, 0.8);
+            transition: all 0.3s ease;
+        }
+
+        textarea::placeholder { color: #475569; }
+
+        textarea:focus {
+            border-color: rgba(125, 211, 252, 0.4);
+            box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.08);
+        }
+
+        .action-area {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 15px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.45);
+            background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+        }
+
+        button:active { transform: translateY(1px); }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            font-size: 14px;
+            font-weight: 500;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status.loading { color: #7dd3fc; font-weight: 600; }
+        .status.success { color: #34d399; font-weight: 600; }
+        .status.error   { color: #f87171; font-weight: 600; }
+
+        .output-container {
+            position: relative;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #result {
+            width: 100%;
+            height: 380px;
+            background: rgba(2, 6, 23, 0.8);
+            color: #f8fafc;
+            padding: 20px;
+            border-radius: 16px;
+            overflow: auto;
+            font-size: 14px;
+            line-height: 1.7;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        #result h1, #result h2, #result h3,
+        #result h4, #result h5, #result h6 {
+            color: #7dd3fc;
+            margin: 16px 0 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        #result p { margin-bottom: 10px; color: #cbd5e1; }
+        #result ul, #result ol { padding-left: 20px; margin-bottom: 10px; color: #cbd5e1; }
+        #result li { margin-bottom: 4px; }
+        #result strong { color: #f1f5f9; }
+        #result em { color: #94a3b8; }
+        #result hr { border: none; border-top: 1px solid #1e293b; margin: 16px 0; }
+        #result a { color: #7dd3fc; text-decoration: underline; }
+        #result blockquote {
+            border-left: 3px solid #6366f1;
+            padding-left: 12px;
+            color: #94a3b8;
+            margin: 10px 0;
+        }
+        #result pre { margin: 12px 0; border-radius: 10px; overflow: auto; }
+        #result code:not(pre code) {
+            background: #1e293b;
+            color: #a78bfa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+
+        #result::-webkit-scrollbar { width: 6px; height: 6px; }
+        #result::-webkit-scrollbar-track { background: transparent; }
+        #result::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        #result::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        .copy-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 8px;
+            box-shadow: none;
+        }
+
+        .copy-btn:hover {
+            background: rgba(99, 102, 241, 0.3);
+            color: #fff;
+            transform: none;
+            box-shadow: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .fa-spin-custom { animation: spin 1s linear infinite; }
+
+        .placeholder-text {
+            color: #334155;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ✅ Aurora canvas -->
+<canvas id="aurora-canvas"></canvas>
+
+<div class="mega-wrapper">
+
+    <div class="header-section">
+        <div class="brand-badge"><i class="fa-solid fa-bolt"></i> Next-Gen AI</div>
+        <h1>Bark <span>AI</span></h1>
+        <p class="subtitle">Giao diện thử nghiệm của Bark AI.</p>
+    </div>
+
+    <div class="playground-grid">
+
+        <div class="panel">
+            <div class="panel-label">
+                <i class="fa-solid fa-terminal" style="color: #7dd3fc;"></i> Prompt Đầu Vào
+            </div>
+            <div class="textarea-wrapper">
+                <textarea id="prompt" placeholder="Nhập prompt vào đây..."></textarea>
+            </div>
+            <div class="action-area">
+                <div class="status" id="status">
+                    <i class="fa-solid fa-circle-dot" style="color: #334155;"></i> Sẵn sàng kết nối
+                </div>
+                <button id="sendBtn" onclick="send()">
+                    <span>Gửi Yêu Cầu</span>
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="panel output-container">
+            <div class="panel-label">
+                <i class="fa-solid fa-code" style="color: #34d399;"></i> Dữ Liệu Phản Hồi
+            </div>
+            <button class="copy-btn" onclick="copyResult()">
+                <i class="fa-regular fa-copy"></i> Copy
+            </button>
+            <div id="result">
+                <span class="placeholder-text">Chưa có dữ liệu phản hồi từ máy chủ...</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ✅ Aurora Borealis animation
+(function () {
+    const canvas = document.getElementById("aurora-canvas");
+    const ctx = canvas.getContext("2d");
+
+    let W, H;
+
+    function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    // Các dải cực quang
+    const bands = [
+        { color: [125, 211, 252], y: 0.25, speed: 0.000005, amp: 120, freq: 0.0018, phase: 0 },
+        { color: [167, 139, 250], y: 0.40, speed: 0.000006, amp: 100, freq: 0.0022, phase: 2.1 },
+        { color: [52,  211, 153], y: 0.20, speed: 0.000004, amp: 90,  freq: 0.0015, phase: 4.3 },
+        { color: [99,  102, 241], y: 0.55, speed: 0.000005, amp: 140, freq: 0.0012, phase: 1.5 },
+        { color: [34,  211, 238], y: 0.15, speed: 0.000003, amp: 80,  freq: 0.0025, phase: 3.7 },
+    ];
+
+    let t = 0;
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        bands.forEach(band => {
+            const baseY = H * band.y;
+            const thickness = H * 0.22;
+
+            // Vẽ dải sáng uốn lượn
+            const grad = ctx.createLinearGradient(0, baseY - thickness, 0, baseY + thickness);
+            const [r, g, b] = band.color;
+
+            grad.addColorStop(0,   `rgba(${r},${g},${b},0)`);
+            grad.addColorStop(0.3, `rgba(${r},${g},${b},0.06)`);
+            grad.addColorStop(0.5, `rgba(${r},${g},${b},0.12)`);
+            grad.addColorStop(0.7, `rgba(${r},${g},${b},0.06)`);
+            grad.addColorStop(1,   `rgba(${r},${g},${b},0)`);
+
+            ctx.beginPath();
+
+            for (let x = 0; x <= W; x += 4) {
+                const wave =
+                    Math.sin(x * band.freq + t * band.speed * 1000 + band.phase) * band.amp +
+                    Math.sin(x * band.freq * 1.7 + t * band.speed * 700 + band.phase + 1) * (band.amp * 0.4);
+
+                const y = baseY + wave;
+
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+
+            // Đóng path thành dải dày
+            for (let x = W; x >= 0; x -= 4) {
+                const wave =
+                    Math.sin(x * band.freq + t * band.speed * 1000 + band.phase) * band.amp +
+                    Math.sin(x * band.freq * 1.7 + t * band.speed * 700 + band.phase + 1) * (band.amp * 0.4);
+
+                ctx.lineTo(x, baseY + wave + thickness * 0.6);
+            }
+
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+        });
+
+        t = performance.now();
+        requestAnimationFrame(draw);
+    }
+
+    draw();
+})();
+
+// ✅ Marked + highlight.js
+marked.setOptions({
+    highlight: function (code, lang) {
+        if (lang && hljs.getLanguage(lang)) {
+            return hljs.highlight(code, { language: lang }).value;
+        }
+        return hljs.highlightAuto(code).value;
+    },
+    breaks: true,
+    gfm: true,
+});
+
+async function send() {
+    const btn = document.getElementById("sendBtn");
+    const btnText = btn.querySelector("span");
+    const btnIcon = btn.querySelector("i");
+    const status = document.getElementById("status");
+    const output = document.getElementById("result");
+    const text = document.getElementById("prompt").value.trim();
+
+    if (!text) {
+        alert("Vui lòng nhập nội dung prompt trước khi gửi.");
+        return;
+    }
+
+    btn.disabled = true;
+    btnText.textContent = "Đang xử lý...";
+    btnIcon.className = "fa-solid fa-spinner fa-spin-custom";
+
+    status.className = "status loading";
+    status.innerHTML = `<i class="fa-solid fa-spinner fa-spin-custom"></i> Máy chủ đang phân tích...`;
+    output.innerHTML = "";
+
+    try {
+        const response = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text }),
+        });
+
+        if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
+
+        const json = await response.json();
+
+        output.innerHTML = marked.parse(json.markdown || json.response || "");
+
+        output.querySelectorAll("pre code").forEach((block) => {
+            hljs.highlightElement(block);
+        });
+
+        status.className = "status success";
+        status.innerHTML = `<i class="fa-solid fa-circle-check"></i> Hoàn thành thành công`;
+
+    } catch (err) {
+        status.className = "status error";
+        status.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Có lỗi kết nối`;
+        output.innerHTML = `<span style="color:#f87171;">[Error] ${err.message}</span>`;
+    } finally {
+        btn.disabled = false;
+        btnText.textContent = "Gửi Yêu Cầu";
+        btnIcon.className = "fa-solid fa-paper-plane";
+    }
+}
+
+function copyResult() {
+    const text = document.getElementById("result").innerText;
+    if (text && !text.includes("Chưa có dữ liệu")) {
+        navigator.clipboard.writeText(text);
+        const copyBtn = document.querySelector(".copy-btn");
+        copyBtn.innerHTML = `<i class="fa-solid fa-check"></i> Đã sao chép`;
+        setTimeout(() => {
+            copyBtn.innerHTML = `<i class="fa-regular fa-copy"></i> Copy`;
+        }, 2000);
+    }
+}
+
+document.getElementById("prompt").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send();
+    }
+});
+</script>
+
+</body>
+</html>
